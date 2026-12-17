@@ -216,6 +216,8 @@ public:
 	
 	UPROPERTY()
 	TArray<FJunctionGate> Gates;
+	UPROPERTY(EditAnywhere, Category = Junction, meta = (Units = "cm", ClampMin = "1"))
+	double LinkRadius = 1000.0;
 	TArray<FVector> DebugPoints;
 	TArray<FPolyline> DebugCurves;
 };
@@ -234,7 +236,7 @@ public:
 	TMap<ARoadActor*, TArray<FJunctionSlot>> GetAllJunctionSlots();
 	TArray<FJunctionSlot> GetJunctionSlots(ARoadActor* Road);
 //	FVector2D GetRoadUV(ARoadActor* Road, const FVector& Pos);
-	void Rebuild();
+	void Rebuild(bool bDetectIntersections = true);
 	void GenerateGrounds(TMap<ARoadActor*, TArray<FJunctionSlot>>& RoadSlots);
 	void OctreeAddBoundary(URoadBoundary* Boundary);
 	void OctreeRemoveBoundary(URoadBoundary* Boundary);

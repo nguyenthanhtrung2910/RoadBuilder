@@ -202,6 +202,8 @@ void AJunctionActor::Update(TOctree2<FRoadOctreeElement, FRoadOctreeSemantics>& 
 				Gate.Links[j].Destroy();
 		}
 		Gate.Links.SetNum(Gates.Num());
+		for (FJunctionLink& Link : Gate.Links)
+			if (!Link.Road) Link.Radius = LinkRadius;
 		FJunctionGate& Next = Gates[(i + 1) % Gates.Num()];
 		bool SrcRamp = Gate.IsRampOf(Next);
 		bool DstRamp = Next.IsRampOf(Gate);
@@ -922,17 +924,20 @@ FVector2D ARoadScene::GetRoadUV(ARoadActor* SelectedRoad, const FVector& Pos)
 	return FVector2D(BestU, MinDist);
 }
 */
-void ARoadScene::Rebuild()
+void ARoadScene::Rebuild(bool bDetectIntersections)
 {
-	for (AJunctionActor* Junction : Junctions)
+	if (bDetectIntersections)
 	{
-		Junction->Modify();
-		for (FJunctionGate& Gate : Junction->Gates)
-			Gate.MarkExpired();
+		for (AJunctionActor* Junction : Junctions)
+		{
+			Junction->Modify();
+			for (FJunctionGate& Gate : Junction->Gates)
+				Gate.MarkExpired();
+		}
 	}
 	for (ARoadActor* Road : Roads)
 	{
-		if (GetMutableDefault<USettings_Global>()->BuildJunctions)
+		if (bDetectIntersections && GetMutableDefault<USettings_Global>()->BuildJunctions)
 		{
 			for (int i = 0; i < Road->BaseCurve->Curve.Points.Num() - 1; i++)
 			{
