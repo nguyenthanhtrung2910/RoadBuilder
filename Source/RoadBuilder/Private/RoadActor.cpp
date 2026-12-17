@@ -1808,7 +1808,9 @@ void ARoadActor::CreateStyle()
 
 void URoadMeshComponent::PostEditUndo()
 {
-	SetStaticMesh(nullptr);
 	UStaticMeshComponent::PostEditUndo();
+	// Transactions restore the generated mesh reference along with the component.
+	// Refresh rendering without discarding that restored geometry.
+	MarkRenderStateDirty();
 }
 #endif
