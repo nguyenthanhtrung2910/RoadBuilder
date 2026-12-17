@@ -256,7 +256,9 @@ void AJunctionActor::Update(TOctree2<FRoadOctreeElement, FRoadOctreeSemantics>& 
 			double EndDist = Gate.Sign > 0 ? (Gate.InitDist + Gate.Road->Length()) / 2 : Gate.InitDist / 2;
 			int StartSegment = SrcCurve.GetPoint(Gate.InitDist);
 			int EndSegment = SrcCurve.GetPoint(EndDist);
-			int Dir = FMath::Sign(EndSegment - StartSegment);
+			// Short roads can put both distances in the same sampled segment.
+			// Follow the gate direction and include that segment in the search.
+			const int Dir{Gate.Sign > 0 ? 1 : -1};
 			EndSegment += Dir;
 			for (int j = StartSegment; j != EndSegment; j += Dir)
 			{
