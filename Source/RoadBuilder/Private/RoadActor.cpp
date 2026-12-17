@@ -865,10 +865,31 @@ TArray<FHeightSegment> ARoadActor::CutHeightSegments(double R_Start, double R_En
 	return MoveTemp(Segments);
 }
 
+void ARoadActor::AddStraightConnector(const FVector2D& SrcPos, const FVector2D& DstPos, double StartH, double EndH)
+{
+    const double Distance{FVector2D::Distance(SrcPos, DstPos)};
+    if (Distance <= DOUBLE_KINDA_SMALL_NUMBER) return;
+    const FVector2D Direction{(DstPos - SrcPos) / Distance};
+    const double StartDistance{Length()};
+    const double Slope{(EndH - StartH) / Distance};
+    AddRoadSegment(StartDistance, Distance, SrcPos, FMath::Atan2(Direction.Y, Direction.X), 0.0, 0.0);
+    if (HeightSegments.IsEmpty()) AddHeightSegment(StartDistance, StartH, Slope);
+    AddHeightSegment(StartDistance + Distance, EndH, Slope);
+}
+
 void ARoadActor::AddArcs(const FVector2D& SrcPos, const FVector2D& SrcDir, const FVector2D& DstPos, const FVector2D& DstDir, double Radius, double StartH, double EndH)
 {
 	double PrevMinSize, NextMinSize, PrevMaxSize, NextMaxSize;
 	double Distance = FVector2D::Distance(SrcPos, DstPos);
+    if (Distance <= DOUBLE_KINDA_SMALL_NUMBER) return;
+    const FVector2D ChordDirection{(DstPos - SrcPos) / Distance};
+    if (Distance < 0.01 || (SrcDir.Equals(ChordDirection, 1.e-6) && DstDir.Equals(ChordDirection, 1.e-6)))
+    {
+        // Sub-millimeter connectors have unstable chord directions after world-space subtraction.
+        AddStraightConnector(SrcPos, DstPos, StartH, EndH);
+        return;
+    }
+
 	PrevMinSize = NextMinSize = 0;
 	PrevMaxSize = NextMaxSize = Distance;
 	double PrevSize = (PrevMinSize + PrevMaxSize) / 2;
@@ -882,6 +903,12 @@ void ARoadActor::AddArcs(const FVector2D& SrcPos, const FVector2D& SrcDir, const
 		FVector2D P1 = DstPos - DstDir * NextSize;
 		FVector2D Dir = P1 - P0;
 		double Len = Dir.Size();
+		if (Len <= DOUBLE_SMALL_NUMBER)
+		{
+			// No arc segments have been appended yet. Keep the connection finite and continuous.
+			AddStraightConnector(SrcPos, DstPos, StartH, EndH);
+			return;
+		}
 		Dir /= Len;
 		Half = Len / 2;
 		Radian = FMath::Atan2(Dir.Y, Dir.X);

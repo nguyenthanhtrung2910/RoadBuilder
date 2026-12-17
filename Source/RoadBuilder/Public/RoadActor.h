@@ -277,6 +277,7 @@ public:
 		return Segment;
 	}
 	void AddArcs(const FVector2D& SrcPos, const FVector2D& SrcDir, const FVector2D& DstPos, const FVector2D& DstDir, double Radius, double StartH, double EndH);
+	void AddStraightConnector(const FVector2D& SrcPos, const FVector2D& DstPos, double StartH, double EndH);
 	void AddSubRoad(URoadBoundary* Boundary, double Start, double End, double BaseOffset = 0);
 	void ClearSegments();
 	void ClearLanes();
