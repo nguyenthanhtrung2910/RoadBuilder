@@ -4,7 +4,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Math/GenericOctree.h"
-#include "Settings.h"
+#include "RoadBuilderSettings.h"
 #include "GroundActor.h"
 #include "RoadScene.generated.h"
 

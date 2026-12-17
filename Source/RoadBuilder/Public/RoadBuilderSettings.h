@@ -6,7 +6,7 @@
 #include "LaneShape.h"
 #include "LaneMarkStyle.h"
 #include "RoadActor.h"
-#include "Settings.generated.h"
+#include "RoadBuilderSettings.generated.h"
 
 UCLASS(config = RoadBuilder)
 class ROADBUILDER_API USettings_Base : public UObject
