@@ -171,8 +171,8 @@ struct FJunctionSlot
 	int OutputGateIndex() const;
 	bool HasInput() const { return InputGateIndex() != INDEX_NONE; }
 	bool HasOutput() const { return OutputGateIndex() != INDEX_NONE; }
-	double InputDist() const;
-	double OutputDist() const;
+	ROADBUILDER_API double InputDist() const;
+	ROADBUILDER_API double OutputDist() const;
 	double CrossDist() const;
 	void Combine(FJunctionSlot& Other);
 	bool IsValid() const
