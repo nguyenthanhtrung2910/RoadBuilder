@@ -6,6 +6,10 @@
 #include "Components/DecalComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "StaticMeshResources.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#endif
 #include "PhysicsEngine/BodySetup.h"
 #ifndef M_PI
 	#define M_PI    3.14159265358979323846
@@ -26,6 +30,19 @@ FStaticRoadMesh::FStaticRoadMesh()
 
 UStaticMesh* FStaticRoadMesh::CreateMesh(UObject* Outer, FName Name, EObjectFlags Flags)
 {
+	const TVertexAttributesRef<FVector3f> Positions{MeshAttributes->GetVertexPositions()};
+	for (FVertexID Vertex : MeshDescription->Vertices().GetElementIDs())
+		if (Positions[Vertex].ContainsNaN()) return nullptr;
+	bool bHasSurface = false;
+	for (FTriangleID Triangle : MeshDescription->Triangles().GetElementIDs())
+	{
+		const auto Vertices{MeshDescription->GetTriangleVertices(Triangle)};
+		const FVector A{Positions[Vertices[0]]};
+		const FVector B{Positions[Vertices[1]]};
+		const FVector C{Positions[Vertices[2]]};
+		bHasSurface |= !FVector::CrossProduct(B - A, C - A).IsNearlyZero();
+	}
+	if (!bHasSurface) return nullptr;
 	UStaticMesh* Mesh = nullptr;
 	if (MeshDescription->Triangles().Num())
 	{
@@ -39,12 +56,31 @@ UStaticMesh* FStaticRoadMesh::CreateMesh(UObject* Outer, FName Name, EObjectFlag
 			StaticMaterial.UVChannelData = FMeshUVChannelInfo(1.f);
 		}
 		TArray<const FMeshDescription*> Descs = { MeshDescription.Get() };
-		UStaticMesh::FBuildMeshDescriptionsParams Params;
+		UStaticMesh::FBuildMeshDescriptionsParams Params{};
+#if WITH_EDITOR
+		// Saved editor meshes must use the same build path as their source data
+		// will use on reload, including removal of degenerate triangles.
+		Params.bFastBuild = false;
+#else
 		Params.bFastBuild = true;
+#endif
 		Params.bAllowCpuAccess = true;
 	//	Params.bCommitMeshDescription = false;
 		Params.PerLODOverrides = { {true, true} };
-		Mesh->BuildFromMeshDescriptions(Descs, Params);
+		if (!Mesh->BuildFromMeshDescriptions(Descs, Params)) return nullptr;
+#if WITH_EDITOR
+		FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
+#endif
+		const FStaticMeshRenderData* RenderData{Mesh->GetRenderData()};
+		if (!RenderData || RenderData->LODResources.IsEmpty()
+			|| RenderData->LODResources[0].GetNumTriangles() == 0
+			|| RenderData->Bounds.Origin.ContainsNaN() || RenderData->Bounds.BoxExtent.ContainsNaN()
+			|| !FMath::IsFinite(RenderData->Bounds.SphereRadius))
+		{
+			// Fully clipped/degenerate road pieces have no drawable surface. Do not
+			// attach an empty mesh with invalid render bounds to the level.
+			return nullptr;
+		}
 		if (!Mesh->GetBodySetup())
 			Mesh->CreateBodySetup();
 		Mesh->GetBodySetup()->CollisionTraceFlag = CTF_UseComplexAsSimple;
